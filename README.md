@@ -1,0 +1,142 @@
+# Zealous
+
+An MCP server that turns your local [Zeal](https://zealdocs.org/) documentation
+library into tools an AI coding agent can use - fully offline, with zero
+re-downloading: it reuses the docsets you already have installed.
+
+Zeal keeps API documentation for hundreds of languages and tools as
+Dash-compatible *docsets* on disk. Zealous reads those docsets directly and
+exposes them over the [Model Context Protocol](https://modelcontextprotocol.io/),
+so an agent can look things up in the exact documentation you have installed
+instead of guessing from memory.
+
+## Features
+
+- Works with both docset index formats Zeal supports: classic Dash
+  (`searchIndex` table) and ZDash (`searchIndex` view).
+- Hybrid retrieval: exact symbol matches from the docset index plus SQLite
+  FTS5 full-text search over the documentation HTML.
+- Lazy, incremental indexing - a docset is indexed the first time it is
+  searched and re-indexed only when it changes.
+- No network access at query time and no model downloads.
+
+## Requirements
+
+- Node.js >= 22.5 (uses the built-in `node:sqlite` module)
+- Zeal with at least one docset installed
+
+## Install
+
+```bash
+npm install -g zealous-mcp
+# or run without installing:
+npx zealous-mcp
+```
+
+## Configure your MCP client
+
+Add a stdio server to your MCP client configuration. Example for clients that
+use the `mcpServers` format:
+
+```json
+{
+  "mcpServers": {
+    "zealous": {
+      "command": "npx",
+      "args": ["-y", "zealous-mcp"],
+      "env": {
+        "ZEAL_DOCSETS_PATH": "/home/you/Documents/Zeal/docsets"
+      }
+    }
+  }
+}
+```
+
+`ZEAL_DOCSETS_PATH` is optional when Zeal stores docsets in the default
+location (see [Configuration](#configuration)).
+
+## Tools
+
+| Tool | Description |
+| --- | --- |
+| `search_docs` | Search the library by keyword or symbol name; optionally restrict to one docset. |
+| `get_page` | Read a page or a single section by docset and path (as returned by `search_docs`). |
+| `get_toc` | List the heading structure of a page with anchors. |
+| `list_docsets` | List installed docsets with format and symbol count. |
+| `related_symbols` | Find the same symbol name across docsets - compare an API across languages. |
+| `docset_stats` | Symbol counts by type for a docset, or an index overview. |
+
+## CLI
+
+The same binary also works as a regular command line tool:
+
+```bash
+zealous list                        # installed docsets
+zealous search "useEffect cleanup"   # search from the terminal
+zealous search "timeout" --docset React --limit 5
+zealous index                       # pre-build the full-text index
+zealous index --force               # rebuild everything
+zealous                             # start the MCP server on stdio
+```
+
+Useful flags: `--docsets-path <dir>` (repeatable), `--index-path <file>`,
+`--docset <name>`, `--limit <n>`, `--json`, `--force`.
+
+## Configuration
+
+Docset roots are resolved in this order:
+
+1. `--docsets-path` (repeatable)
+2. `ZEAL_DOCSETS_PATH` (multiple paths separated by `:` on Unix, `;` on Windows)
+3. Auto-detection of the platform default:
+   - Linux: `$XDG_DATA_HOME/Zeal/Zeal/docsets` (usually `~/.local/share/...`), plus the Flatpak data dir
+   - macOS: `~/Library/Application Support/Zeal/Zeal/docsets`
+   - Windows: `%LOCALAPPDATA%\Zeal\Zeal\docsets`
+   - Any platform: `~/Documents/Zeal/docsets` (common custom location)
+
+The full-text index is stored at `~/.cache/zealous/index.db` on Linux,
+`~/Library/Caches/zealous/index.db` on macOS and
+`%LOCALAPPDATA%\zealous\cache\index.db` on Windows. Override it with
+`--index-path` or `ZEALOUS_INDEX_PATH`.
+
+## How it works
+
+A docset is a folder `Foo.docset/Contents/Resources/` containing
+`docSet.dsidx` (SQLite) and `Documents/` (HTML). The index maps symbol names
+(`name`, `type`, `path`) to HTML pages, sometimes with anchors and
+`<dash_entry_...>` markers - Zealous cleans those and handles both Dash and
+ZDash schemas.
+
+Because `docSet.dsidx` is only a symbol index, Zealous additionally extracts
+the text of every page referenced by the index and stores it in an FTS5
+database. A search merges:
+
+1. symbol matches from the docset index (exact > prefix > substring), and
+2. BM25-ranked page matches from the full-text index,
+
+deduplicating hits that point at the same page. Indexing is per docset and
+incremental: a docset is skipped when its index and Documents directory are
+unchanged.
+
+## Limitations
+
+- Only pages referenced by a docset's own index are indexed for full text.
+- Full-text search is lexical (FTS5); semantic/embedding search is not
+  implemented yet.
+- Docset changes are detected by mtime/size fingerprint - run
+  `zealous index --force` after modifying a docset in place.
+
+## Development
+
+```bash
+npm install
+npm run build
+npm test
+```
+
+Tests build synthetic Dash and ZDash docsets in a temp directory, so they do
+not need a real Zeal installation.
+
+## License
+
+MIT
