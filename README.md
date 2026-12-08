@@ -1,5 +1,11 @@
 # Zealous
 
+[![npm version](https://img.shields.io/npm/v/zealous-mcp?style=flat-square&logo=npm)](https://www.npmjs.com/package/zealous-mcp)
+[![CI](https://github.com/amurru/zealous/actions/workflows/ci.yml/badge.svg)](https://github.com/amurru/zealous/actions/workflows/ci.yml)
+[![Node.js >= 22.5](https://img.shields.io/node/v/zealous-mcp?style=flat-square&logo=node.js)](https://nodejs.org/)
+[![MCP](https://img.shields.io/badge/MCP-compatible-blue?style=flat-square)](https://modelcontextprotocol.io/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](./LICENSE)
+
 An MCP server that turns your local [Zeal](https://zealdocs.org/) documentation
 library into tools an AI coding agent can use - fully offline, with zero
 re-downloading: it reuses the docsets you already have installed.
@@ -32,6 +38,8 @@ npm install -g zealous-mcp
 # or run without installing:
 npx zealous-mcp
 ```
+
+Published on [npm](https://www.npmjs.com/package/zealous-mcp) as `zealous-mcp`.
 
 ## Quick start
 
