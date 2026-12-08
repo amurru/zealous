@@ -33,10 +33,37 @@ npm install -g zealous-mcp
 npx zealous-mcp
 ```
 
-## Configure your MCP client
+## Quick start
 
-Add a stdio server to your MCP client configuration. Example for clients that
-use the `mcpServers` format:
+### OpenCode
+
+```jsonc
+// opencode.jsonc (or the global config to use it everywhere)
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "zealous": {
+        "type": "local",
+        "command": ["npx", "-y", "zealous-mcp"],
+        "environment": {
+          "ZEAL_DOCSETS_PATH": "/home/you/Documents/Zeal/docsets"
+        }
+      }
+    }
+  }
+}
+```
+
+Or from the CLI:
+
+```sh
+opencode mcp add zealous --env ZEAL_DOCSETS_PATH=/home/you/Documents/Zeal/docsets -- npx -y zealous-mcp
+```
+
+### Claude Desktop
+
+In `claude_desktop_config.json`:
 
 ```json
 {
@@ -52,8 +79,11 @@ use the `mcpServers` format:
 }
 ```
 
-`ZEAL_DOCSETS_PATH` is optional when Zeal stores docsets in the default
-location (see [Configuration](#configuration)).
+### Other clients
+
+Any MCP client that supports stdio servers works: use `npx -y zealous-mcp` as
+the command. `ZEAL_DOCSETS_PATH` is optional when Zeal stores docsets in the
+default location (see [Configuration](#configuration)).
 
 ## Tools
 
@@ -131,6 +161,20 @@ unchanged.
   instructions embedded in documentation, but prompt injection is inherent to
   serving any documentation to an LLM - review what your agent does with it.
 
+## Troubleshooting
+
+- **"No Zeal docsets were found"** - the library path is wrong or empty. Pass
+  `--docsets-path` or set `ZEAL_DOCSETS_PATH`; verify with `zealous list`.
+- **The first search is slow** - it extracts and indexes the HTML of the docset
+  being searched. Later searches are fast; run `zealous index` once to
+  pre-build everything.
+- **Search misses recent docset changes** - docsets are fingerprinted by
+  mtime/size; run `zealous index --force` after modifying one in place.
+- **`node:sqlite` error on startup** - Node.js is older than 22.5; upgrade Node.
+- **The MCP client cannot start the server** - run
+  `npx -y zealous-mcp list` in a terminal first. GUI clients often have a
+  different `PATH` than your shell.
+
 ## Limitations
 
 - Only pages referenced by a docset's own index are indexed for full text.
@@ -148,7 +192,14 @@ npm test
 ```
 
 Tests build synthetic Dash and ZDash docsets in a temp directory, so they do
-not need a real Zeal installation.
+not need a real Zeal installation. See [CONTRIBUTING.md](./CONTRIBUTING.md) for
+the project layout and guidelines.
+
+## Contributing
+
+Contributions are welcome - read [CONTRIBUTING.md](./CONTRIBUTING.md). For
+security issues see [SECURITY.md](./SECURITY.md); release history lives in
+[CHANGELOG.md](./CHANGELOG.md).
 
 ## License
 

@@ -8,7 +8,10 @@
   },
   "main": "dist/index.js",
   "files": [
-    "dist"
+    "dist",
+    "SECURITY.md",
+    "CONTRIBUTING.md",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=22.5"
@@ -22,6 +25,15 @@
     "model-context-protocol"
   ],
   "license": "MIT",
+  "author": "Ammar Zerouk <me@amurru.dev>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/amurru/zealous.git"
+  },
+  "bugs": {
+    "url": "https://github.com/amurru/zealous/issues"
+  },
+  "homepage": "https://github.com/amurru/zealous#readme",
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsx src/index.ts",
