@@ -205,14 +205,32 @@ export class Docset {
     return result;
   }
 
-  /** Resolve a docset-relative document path, guarding against traversal. */
+  /** Resolve a docset-relative document path, guarding against traversal and symlink escapes. */
   resolveDocumentPath(relativePath: string): string | undefined {
     const documentsRoot = path.resolve(this.info.documentsDir);
-    const decoded = decodeURIComponent(relativePath.split("#")[0]);
+    const rawPath = relativePath.split("#")[0];
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(rawPath);
+    } catch {
+      // Malformed percent-encoding: fall back to the literal path.
+      decoded = rawPath;
+    }
     const resolved = path.resolve(documentsRoot, decoded);
     if (resolved !== documentsRoot && !resolved.startsWith(documentsRoot + path.sep)) {
       return undefined;
     }
-    return resolved;
+    // Follow symlinks and re-check containment so a docset cannot point outside
+    // its Documents directory. Non-existent candidates keep the lexical path.
+    try {
+      const realRoot = fs.realpathSync(documentsRoot);
+      const realResolved = fs.realpathSync(resolved);
+      if (realResolved !== realRoot && !realResolved.startsWith(realRoot + path.sep)) {
+        return undefined;
+      }
+      return realResolved;
+    } catch {
+      return resolved;
+    }
   }
 }

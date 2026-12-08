@@ -55,7 +55,7 @@ export function buildMatchQueries(query: string): string[] {
   const meaningful = tokens.filter((token) => token.length > 1 && !STOPWORDS.has(token.toLowerCase()));
   const primary = meaningful.length > 0 ? meaningful : tokens;
 
-  const unique = [...new Set(primary.map((token) => token.toLowerCase()))];
+  const unique = [...new Set(primary.map((token) => token.toLowerCase()))].slice(0, 32);
   const quoted = unique.map(quoteForFts).filter((token) => token !== '""');
   if (quoted.length === 0) return [];
 

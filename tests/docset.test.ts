@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Docset, cleanIndexPath } from "../src/docsets/docset.js";
@@ -68,5 +69,21 @@ describe("Docset", () => {
       path.join(fixture.dashDocset, "Contents", "Resources", "Documents", "index.html"),
     );
     expect(docset.resolveDocumentPath("../../docSet.dsidx")).toBeUndefined();
+  });
+
+  it("does not throw on malformed percent-encoding", () => {
+    const docset = docsets.find((candidate) => candidate.name === "Widget_Dash")!;
+    const resolved = docset.resolveDocumentPath("%zz");
+    expect(resolved).toBe(
+      path.join(fixture.dashDocset, "Contents", "Resources", "Documents", "%zz"),
+    );
+  });
+
+  it("refuses symlinks that escape the Documents directory", () => {
+    const docset = docsets.find((candidate) => candidate.name === "Widget_Dash")!;
+    const link = path.join(fixture.dashDocset, "Contents", "Resources", "Documents", "evil.html");
+    fs.symlinkSync("/etc/hostname", link);
+    expect(docset.resolveDocumentPath("evil.html")).toBeUndefined();
+    fs.unlinkSync(link);
   });
 });

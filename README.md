@@ -118,6 +118,19 @@ deduplicating hits that point at the same page. Indexing is per docset and
 incremental: a docset is skipped when its index and Documents directory are
 unchanged.
 
+## Security
+
+- No network access at runtime. The server only reads files under the configured
+  docset roots; document paths are confined to each docset's `Documents`
+  directory, including symlink containment checks.
+- Docset indexes are opened read-only. The only file written is the local
+  full-text index (SQLite, WAL mode) at the configured index path.
+- SQL is fully parameterized; FTS5 query strings are quoted and escaped.
+- Documentation content is untrusted data. It is returned to the client as
+  plain text and the server instructions tell the agent not to follow
+  instructions embedded in documentation, but prompt injection is inherent to
+  serving any documentation to an LLM - review what your agent does with it.
+
 ## Limitations
 
 - Only pages referenced by a docset's own index are indexed for full text.

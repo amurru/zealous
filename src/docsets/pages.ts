@@ -19,6 +19,7 @@ export interface LoadPageOptions {
 }
 
 const DEFAULT_MAX_CHARS = 100_000;
+const MAX_PAGE_BYTES = 16 * 1024 * 1024;
 
 function candidatePaths(docset: Docset, relativePath: string): string[] {
   const base = docset.resolveDocumentPath(relativePath);
@@ -39,7 +40,8 @@ export function loadPage(
   let filePath: string | undefined;
   for (const candidate of candidatePaths(docset, relativePath)) {
     try {
-      if (fs.statSync(candidate).isFile()) {
+      const stat = fs.statSync(candidate);
+      if (stat.isFile() && stat.size <= MAX_PAGE_BYTES) {
         filePath = candidate;
         break;
       }
